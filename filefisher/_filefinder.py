@@ -671,15 +671,18 @@ class FileFinder:
 
 class FileContainer:
 
-    def __init__(self, df: pd.DataFrame) -> None:
+    def __init__(self, df: pd.DataFrame | None = None) -> None:
         """FileContainer gathers paths and their metadata
 
         Parameters
         ----------
-        df : pd.DataFrame
+        df : pd.DataFrame, optional
             DataFrame with info about found paths from FileFinder.
+            If omitted, start with no paths or keys.
         """
 
+        if df is None:
+            df = pd.DataFrame(index=pd.Index([], name="path"))
         self.df = df
 
     def __iter__(self):
@@ -784,6 +787,8 @@ class FileContainer:
     def concat(self, other, drop_duplicates=True) -> "FileContainer":
         """concatenate two FileContainers
 
+        You can start with ``FileContainer()`` and call ``concat`` in a loop.
+
         Parameters
         ----------
         other : FileContainer
@@ -801,13 +806,18 @@ class FileContainer:
         ValueError
             If the other object is not a FileContainer.
         ValueError
-            If the two FileContainers do not have the same keys (in the same order).
+            If the keys differ in name or order, unless one container has
+            neither paths nor keys.
         """
 
         if not isinstance(other, FileContainer):
             raise ValueError("Can only concatenate two FileContainers.")
 
-        if not self.df.columns.equals(other.df.columns):
+        if (
+            self.df.shape != (0, 0)
+            and other.df.shape != (0, 0)
+            and not self.df.columns.equals(other.df.columns)
+        ):
             raise ValueError("FileContainers must have the same keys.")
 
         df = pd.concat([self.df, other.df])

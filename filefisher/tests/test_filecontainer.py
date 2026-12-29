@@ -214,6 +214,31 @@ def test_filecontainer_concat(example_fc) -> None:
     assert len(result) == 5
 
 
+def test_filecontainer_concat_empty(example_fc) -> None:
+
+    empty = FileContainer()
+    assert_filecontainer_empty(empty)
+    assert_filecontainer_empty(empty.concat(FileContainer()))
+
+    result = empty.concat(example_fc[:2]).concat(example_fc[2:])
+    pd.testing.assert_frame_equal(result.df, example_fc.df)
+    pd.testing.assert_frame_equal(example_fc.concat(empty).df, example_fc.df)
+    assert_filecontainer_empty(empty)
+
+    repeated = example_fc.concat(example_fc, drop_duplicates=False)
+    pd.testing.assert_frame_equal(empty.concat(repeated).df, example_fc.df)
+    result = empty.concat(repeated, drop_duplicates=False)
+    pd.testing.assert_frame_equal(result.df, repeated.df)
+
+
+@pytest.mark.parametrize("rows, cols", [(0, 1), (1, 0)])
+def test_filecontainer_concat_mismatched_keys(example_fc, rows, cols) -> None:
+
+    other = FileContainer(example_fc.df.iloc[:rows, :cols])
+    with pytest.raises(ValueError, match="FileContainers must have the same keys"):
+        other.concat(example_fc)
+
+
 def test_filecontainer_repr(example_fc) -> None:
 
     # NOTE: does not test the pd.DataFrame part of the repr
